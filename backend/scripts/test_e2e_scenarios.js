@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
-import { User } from "../src/models/User.js";
-import { Task } from "../src/models/Task.js";
-import { canEarnXP, awardTaskXp, calculateTaskXp, MIN_REFLECTION_LENGTH } from "../src/services/xpService.js";
-import { dateInTimezone } from "../src/lib/dates.js";
+import { User } from "../../backend/src/models/User.js";
+import { Task } from "../../backend/src/models/Task.js";
+import { canEarnXP, awardTaskXp, calculateTaskXp, MIN_REFLECTION_LENGTH } from "../../backend/src/services/xpService.js";
+import { dateInTimezone } from "../../backend/src/lib/dates.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/dayscheduler";
 
