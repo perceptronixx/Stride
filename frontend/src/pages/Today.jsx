@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api.js";
 import { PRIORITY_LABEL, todayIso, xpHint } from "../gameMeta.js";
+import AvoidanceModal from "../components/AvoidanceModal.jsx";
 import ReflectionModal from "../components/ReflectionModal.jsx";
+import SlipRecoveryModal from "../components/SlipRecoveryModal.jsx";
 
 export default function Today({ onReward }) {
   const [params, setParams] = useSearchParams();
@@ -12,6 +14,9 @@ export default function Today({ onReward }) {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const [reflectingTask, setReflectingTask] = useState(null);
+  const [avoidingTask, setAvoidingTask] = useState(null);
+  const [showSlipModal, setShowSlipModal] = useState(false);
+  const [obstacles, setObstacles] = useState([]);
 
   const undone = useMemo(() => tasks.filter((t) => t.status === "undone"), [tasks]);
 
@@ -27,6 +32,12 @@ export default function Today({ onReward }) {
   useEffect(() => {
     load().catch((e) => setError(e.message));
   }, [date]);
+
+  useEffect(() => {
+    api("/api/obstacles")
+      .then((d) => setObstacles(d.obstacles || []))
+      .catch(() => {});
+  }, []);
 
   async function add(e) {
     e.preventDefault();
@@ -108,9 +119,22 @@ export default function Today({ onReward }) {
         </form>
       </section>
       <section className="card">
-        <div className="row" style={{ justifyContent: "space-between" }}>
+        <div className="row" style={{ justifyContent: "space-between", marginBottom: 8 }}>
           <h2 style={{ margin: 0 }}>{date}</h2>
-          <span className="muted">{undone.length} still open</span>
+          <div className="row">
+            <span className="muted">{undone.length} still open</span>
+            <Link to="/slayer" className="chip" style={{ textDecoration: "none", fontSize: 12 }}>
+              Urge Surf
+            </Link>
+            <button
+              type="button"
+              className="ghost"
+              style={{ fontSize: 12, padding: "6px 12px" }}
+              onClick={() => setShowSlipModal(true)}
+            >
+              I Slipped
+            </button>
+          </div>
         </div>
         {tasks.length === 0 && <p className="muted">No quests on this date yet.</p>}
         {tasks.map((task) => {
@@ -122,7 +146,11 @@ export default function Today({ onReward }) {
             <article key={task._id} className={`task ${task.status}`}>
               <button className="check" onClick={() => toggle(task)} aria-label="toggle done" />
               <div>
-                <div className="title" style={{ fontWeight: 700 }}>{task.title}</div>
+                <div className="title" style={{ fontWeight: 700 }}>
+                  {task.title}{" "}
+                  {task.isComebackTask && <span className="pill">Comeback</span>}{" "}
+                  {!isDone && task.starterXpAwarded && <span className="pill">2-min started</span>}
+                </div>
                 <div className="muted tiny">
                   {task.dueTime ? `at ${task.dueTime} · ` : ""}
                   {task.carryoverCount ? `carried ${task.carryoverCount}× from ${task.originalDate}` : `logged ${task.originalDate}`}
@@ -148,7 +176,17 @@ export default function Today({ onReward }) {
 
                 <div className="row" style={{ marginTop: 8 }}>
                   {!isDone && (
-                    <button className="ghost" type="button" onClick={() => { setEditing(task._id); setForm({ title: task.title, notes: task.notes || "", dueTime: task.dueTime || "", priority: task.priority }); }}>Edit</button>
+                    <>
+                      <button
+                        className="chip"
+                        type="button"
+                        onClick={() => setAvoidingTask(task)}
+                        style={{ fontSize: 12, color: "var(--mint)", borderColor: "rgba(94, 234, 212, 0.3)" }}
+                      >
+                        I&apos;m avoiding this
+                      </button>
+                      <button className="ghost" type="button" onClick={() => { setEditing(task._id); setForm({ title: task.title, notes: task.notes || "", dueTime: task.dueTime || "", priority: task.priority }); }}>Edit</button>
+                    </>
                   )}
                   {isDone && !hasXp && (
                     <button
@@ -191,6 +229,26 @@ export default function Today({ onReward }) {
             setTasks((prev) => prev.map((t) => (t._id === updated._id ? updated : t)));
             setReflectingTask(updated);
           }}
+        />
+      )}
+
+      {avoidingTask && (
+        <AvoidanceModal
+          task={avoidingTask}
+          onClose={() => setAvoidingTask(null)}
+          onReward={onReward}
+          onTaskUpdated={(updated) => {
+            setTasks((prev) => prev.map((t) => (t._id === updated._id ? updated : t)));
+            setAvoidingTask(updated);
+          }}
+        />
+      )}
+
+      {showSlipModal && (
+        <SlipRecoveryModal
+          obstacles={obstacles}
+          onClose={() => setShowSlipModal(false)}
+          onLogged={() => load()}
         />
       )}
     </div>

@@ -1,7 +1,9 @@
 import { dateInTimezone } from "../lib/dates.js";
 import { applyStreak, progressFromXp, PRIORITY_XP } from "../lib/game.js";
 import { addSeasonXp, currentSeason, grantBadges } from "../lib/progress.js";
+import { XP_REWARDS, HP_DAMAGE } from "../config/obstacleConfig.js";
 import { XpEvent } from "../models/XpEvent.js";
+import { applyHpDamageToObstacle, resolveFastRecovery, resolveTargetObstacle } from "./obstacleService.js";
 
 // Configurable minimum length validation for reflections
 export const MIN_REFLECTION_LENGTH = 20;
@@ -89,11 +91,51 @@ export async function awardTaskXp(user, task, dateOverride = null) {
   const newBadges = await grantBadges(user, { level: progress.level, seasonXp: score.xp });
   await user.save();
 
+  // Also deal HP damage to linked/active obstacle and resolve comeback recovery if applicable
+  let obstacleUpdate = null;
+  let recoveryUpdate = null;
+  try {
+    const obs = await resolveTargetObstacle(user._id, task.obstacle);
+    if (obs) {
+      const dmgRes = applyHpDamageToObstacle(obs, HP_DAMAGE.taskCompleted);
+      await obs.save();
+      if (dmgRes.defeated) {
+        if (!user.obstacleStats) user.obstacleStats = {};
+        user.obstacleStats.obstaclesDefeated = (user.obstacleStats.obstaclesDefeated || 0) + 1;
+        user.totalXp += XP_REWARDS.obstacleDefeatBonus;
+        await addSeasonXp(user._id, season.key, XP_REWARDS.obstacleDefeatBonus, 0);
+        await XpEvent.create({
+          user: user._id,
+          task: task._id,
+          seasonKey: season.key,
+          amount: XP_REWARDS.obstacleDefeatBonus,
+          reason: "obstacle_defeat",
+          date: completedDate,
+        });
+        const extraBadges = await grantBadges(user, {
+          level: progressFromXp(user.totalXp).level,
+          seasonXp: score.xp + XP_REWARDS.obstacleDefeatBonus,
+        });
+        newBadges.push(...extraBadges);
+        await user.save();
+      }
+      obstacleUpdate = { ...dmgRes, name: obs.name, hp: obs.hp, maxHp: obs.maxHp };
+    }
+    if (task.parentSlipId) {
+      recoveryUpdate = await resolveFastRecovery(user, task.parentSlipId);
+      if (recoveryUpdate?.newBadges?.length) newBadges.push(...recoveryUpdate.newBadges);
+    }
+  } catch {
+    // Non-blocking: core task XP still succeeds if obstacle models aren't active
+  }
+
   return {
     awarded: true,
     earned,
     newBadges,
     season,
+    obstacleUpdate,
+    recoveryUpdate,
   };
 }
 

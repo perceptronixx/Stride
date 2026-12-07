@@ -8,7 +8,7 @@ const messageSchema = new mongoose.Schema(
     body: { type: String, default: "" },
     kind: {
       type: String,
-      enum: ["reminder", "carryover", "system", "badge", "friend", "season", "xp"],
+      enum: ["reminder", "carryover", "system", "badge", "friend", "season", "xp", "streak_freeze", "obstacle"],
       default: "system",
     },
     read: { type: Boolean, default: false },

@@ -6,7 +6,10 @@
   "main": "index.js",
   "scripts": {
     "dev": "node --watch index.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test backend/src/services/xpService.test.js backend/src/services/obstacleService.test.js backend/src/routes/obstacles.integration.test.js",
+    "migrate:obstacles": "node backend/scripts/migrate_obstacle_slayer.js",
+    "seed:obstacles": "node backend/scripts/seed_obstacle_slayer.js"
   },
   "author": "Art",
   "license": "ISC",

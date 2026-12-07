@@ -26,6 +26,7 @@ export async function addSeasonXp(userId, seasonKey, amount, completedDelta) {
 export async function grantBadges(user, extra = {}) {
   const have = new Set((user.badges || []).map((b) => b.key));
   const unlocked = [];
+  const obsStats = user.obstacleStats || {};
   const checks = {
     first_clear: (user.tasksCompleted || 0) >= 1,
     on_time_five: (user.onTimeCount || 0) >= 5,
@@ -37,6 +38,12 @@ export async function grantBadges(user, extra = {}) {
     level_10: (extra.level || 0) >= 10,
     socialite: Boolean(extra.hasFriend),
     season_50: (extra.seasonXp || 0) >= 50,
+    first_blood: (obsStats.obstaclesDefeated || 0) >= 1,
+    urge_surfer: (obsStats.urgeSurfsCompleted || 0) >= 5,
+    comeback_kid: (obsStats.fastRecoveries || 0) >= 1,
+    clear_path_7:
+      ((user.currentStreak || 0) >= 7 || (user.longestStreak || 0) >= 7) &&
+      Boolean(user.obstacleOnboardingDone || (obsStats.urgeSurfsCompleted || 0) > 0 || (obsStats.focusSessionsCompleted || 0) > 0),
   };
   for (const def of BADGES) {
     if (have.has(def.key) || !checks[def.key]) continue;

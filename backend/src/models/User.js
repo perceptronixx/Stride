@@ -28,6 +28,17 @@ const userSchema = new mongoose.Schema(
     currentStreak: { type: Number, default: 0 },
     longestStreak: { type: Number, default: 0 },
     lastActiveDate: { type: String, default: "" },
+    streakFreezes: { type: Number, default: 1, min: 0, max: 5 },
+    lastFreezeUsedDate: { type: String, default: "" },
+    lastFreezeEarnedStreak: { type: Number, default: 0 },
+    obstacleOnboardingDone: { type: Boolean, default: false },
+    obstacleStats: {
+      obstaclesDefeated: { type: Number, default: 0 },
+      urgeSurfsCompleted: { type: Number, default: 0 },
+      focusSessionsCompleted: { type: Number, default: 0 },
+      focusMinutesTotal: { type: Number, default: 0 },
+      fastRecoveries: { type: Number, default: 0 },
+    },
     badges: { type: [badgeSchema], default: [] },
   },
   { timestamps: true }
@@ -35,6 +46,7 @@ const userSchema = new mongoose.Schema(
 
 userSchema.methods.toPublic = function toPublic() {
   const progress = progressFromXp(this.totalXp || 0);
+  const stats = this.obstacleStats || {};
   return {
     _id: this._id,
     name: this.name,
@@ -54,6 +66,16 @@ userSchema.methods.toPublic = function toPublic() {
     currentStreak: this.currentStreak || 0,
     longestStreak: this.longestStreak || 0,
     lastActiveDate: this.lastActiveDate || "",
+    streakFreezes: this.streakFreezes ?? 1,
+    lastFreezeUsedDate: this.lastFreezeUsedDate || "",
+    obstacleOnboardingDone: Boolean(this.obstacleOnboardingDone),
+    obstacleStats: {
+      obstaclesDefeated: stats.obstaclesDefeated || 0,
+      urgeSurfsCompleted: stats.urgeSurfsCompleted || 0,
+      focusSessionsCompleted: stats.focusSessionsCompleted || 0,
+      focusMinutesTotal: stats.focusMinutesTotal || 0,
+      fastRecoveries: stats.fastRecoveries || 0,
+    },
     badges: this.badges || [],
   };
 };

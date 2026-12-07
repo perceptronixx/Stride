@@ -51,10 +51,13 @@ export default function ReflectionModal({ task, onClose, onReward, onTaskUpdated
       }
 
       if (data.xp?.awarded) {
-        setSuccessMsg(`✓ Reflection verified! +${data.xp.earned} XP awarded!`);
+        const extraXp =
+          (data.recovery?.xp || 0) + (data.obstacle?.defeated ? 35 : 0);
+        const totalAwarded = data.xp.earned + extraXp;
+        setSuccessMsg(`✓ Reflection verified! +${totalAwarded} XP awarded!`);
         onReward?.({
           user: data.user,
-          xp: data.xp.earned,
+          xp: totalAwarded,
           newBadges: data.newBadges,
         });
         setTimeout(() => {

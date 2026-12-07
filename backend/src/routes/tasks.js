@@ -1,6 +1,13 @@
 import { Router } from "express";
+import mongoose from "mongoose";
+import { HP_DAMAGE, LIMITS_AND_COOLDOWNS, XP_REWARDS } from "../config/obstacleConfig.js";
 import { requireAuth } from "../middleware/auth.js";
 import { Task } from "../models/Task.js";
+import {
+  damageObstacleAndReward,
+  generateTaskBreakdown,
+  resolveFastRecovery,
+} from "../services/obstacleService.js";
 import {
   canEarnXP,
   calculateTaskXp,
@@ -196,6 +203,8 @@ async function handleReflection(req, res) {
         earned: reward.earned,
       },
       newBadges: reward.newBadges || [],
+      obstacle: reward.obstacleUpdate || null,
+      recovery: reward.recoveryUpdate || null,
     });
   }
 
@@ -224,3 +233,100 @@ async function handleReopen(req, res) {
 }
 tasksRouter.post("/:id/reopen", handleReopen);
 tasksRouter.patch("/:id/reopen", handleReopen);
+
+tasksRouter.post("/:id/breakdown", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid task id" });
+  }
+  const task = await Task.findOne({ _id: req.params.id, user: req.user._id });
+  if (!task) return res.status(404).json({ error: "Task not found" });
+
+  const refresh = Boolean(req.body?.refresh);
+  if (!refresh && task.starterStep && Array.isArray(task.microSteps) && task.microSteps.length >= 3) {
+    return res.json({
+      task,
+      breakdown: {
+        source: "cached",
+        starterStep: task.starterStep,
+        microSteps: task.microSteps.map((s) => s.text),
+      },
+    });
+  }
+
+  const breakdown = await generateTaskBreakdown(task);
+  task.starterStep = breakdown.starterStep;
+  task.microSteps = breakdown.microSteps.map((text) => ({ text, done: false }));
+  await task.save();
+
+  res.json({ task, breakdown });
+});
+
+tasksRouter.patch("/:id/micro-steps/:stepIndex", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid task id" });
+  }
+  const task = await Task.findOne({ _id: req.params.id, user: req.user._id });
+  if (!task) return res.status(404).json({ error: "Task not found" });
+  const idx = Number(req.params.stepIndex);
+  if (!Number.isInteger(idx) || idx < 0 || idx >= (task.microSteps?.length || 0)) {
+    return res.status(400).json({ error: "Invalid micro-step index" });
+  }
+  task.microSteps[idx].done =
+    req.body?.done !== undefined ? Boolean(req.body.done) : !task.microSteps[idx].done;
+  await task.save();
+  res.json({ task });
+});
+
+tasksRouter.post("/:id/start-step", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ error: "Invalid task id" });
+  }
+  const task = await Task.findOne({ _id: req.params.id, user: req.user._id });
+  if (!task) return res.status(404).json({ error: "Task not found" });
+
+  const now = new Date();
+  if (!task.startedAt) task.startedAt = now;
+
+  const tz = req.user.timezone || "Asia/Kolkata";
+  const today = dateInTimezone(tz, now);
+
+  let reward = { xp: 0, newBadges: [], obstacle: null };
+  let capNotice = "";
+  if (!task.starterXpAwarded) {
+    const usedToday = await Task.countDocuments({
+      user: req.user._id,
+      scheduledDate: today,
+      starterXpAwarded: true,
+    });
+    if (usedToday < LIMITS_AND_COOLDOWNS.starterStepDailyCap) {
+      task.starterXpAwarded = true;
+      reward = await damageObstacleAndReward(req.user, {
+        obstacleId: task.obstacle,
+        damage: HP_DAMAGE.starterStep,
+        xp: XP_REWARDS.starterStep,
+        reason: "starter_step",
+        date: today,
+        taskId: task._id,
+      });
+    } else {
+      capNotice = `Daily starter-step XP cap (${LIMITS_AND_COOLDOWNS.starterStepDailyCap}/day) reached—momentum still counts!`;
+    }
+  }
+
+  await task.save();
+
+  let recovery = null;
+  if (task.parentSlipId) {
+    recovery = await resolveFastRecovery(req.user, task.parentSlipId, now);
+  }
+
+  res.json({
+    task,
+    xp: reward.xp + (recovery?.xp || 0),
+    newBadges: [...(reward.newBadges || []), ...(recovery?.newBadges || [])],
+    obstacle: reward.obstacle,
+    recovery,
+    capNotice,
+    user: req.user.toPublic(),
+  });
+});

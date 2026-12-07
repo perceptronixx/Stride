@@ -220,6 +220,47 @@ npm run dev
 
 ---
 
+## ⚔️ Obstacle Slayer
+
+**Obstacle Slayer** helps users overcome short-video doom-scrolling, phone overuse, procrastination, avoidance, low energy, and perfectionism by turning each obstacle into an enemy with an HP bar—never with guilt or shaming.
+
+### Core Capabilities
+- **Obstacle Selection & HP Bars (`/slayer`)**: Pick preset or custom obstacles (`doom_scrolling`, `procrastination`, `avoidance`, `laziness`, `distraction`, `perfectionism`, `custom`) with editable **If-Then** plans. Completing starter steps, urge surfs, focus blocks, check-ins, and reflection-verified tasks reduces obstacle HP and triggers a defeat bonus + respawn when HP hits `0`.
+- **"I'm avoiding this" (2-Minute Unblock on `/`)**: Shrinks any undone task into a 2-minute starter step (`+10 XP`) plus 3–5 checkable micro-steps. Uses fast deterministic rules by default, with an optional AI generator behind `ENABLE_AI_MICROSTEPS=true` (requires `AI_API_KEY`, optional `AI_API_URL` and `AI_MODEL`, automatically falling back to rules on failure).
+- **10-Minute Urge Surf Timer**: Guided breathing circle (respects `prefers-reduced-motion`) paired with the user's If-Then alternatives. Server-side elapsed-time verification awards `+25 XP` and `-25 HP`.
+- **Focus Mode**: Pomodoro blocks (`15m`, `25m`, `50m`) linked to a task and obstacle.
+- **Private Daily Check-In & Compassionate "I Slipped" Flow**: Tracks short-video hours, phone hours, mood/energy (`1–5`), and reflection prompts privately (never exposed on leaderboards or `User.toPublic()`). Logging a slip creates a tiny 2-minute comeback task and rewards recovering within 60 minutes (`Comeback Kid` badge + `+25 XP`).
+- **Streak Freeze & Badges**: Users start with `1` Streak Freeze (and earn another every 7-day streak up to `2`) to protect against a single missed day. New badges: **First Blood**, **Urge Surfer**, **Comeback Kid**, and **7-Day Clear Path**.
+- **Weekly Insights**: 7-day screen-time trend bars and plain-language pattern detection (e.g., late-night slips on days with open evening tasks, mood/energy correlations).
+
+### Tuning Config (`backend/src/config/obstacleConfig.js`)
+All balance values live in one place:
+- `HP_DAMAGE`: `urgeSurf` (`25`), `focusByMinutes` (`15m: 20`, `25m: 30`, `50m: 50`), `starterStep` (`15`), `taskCompleted` (`20`), `comebackRecovery` (`20`), `dailyCheckIn` (`10`)
+- `XP_REWARDS`: `urgeSurf` (`25`), `focusByMinutes` (`15m: 18`, `25m: 30`, `50m: 55`), `starterStep` (`10`), `dailyCheckIn` (`15`), `comebackFastRecovery` (`25`), `obstacleDefeatBonus` (`35`)
+- `LIMITS_AND_COOLDOWNS`: server-enforced min elapsed time (`540s` for urge surf, `80%` for focus), cooldowns (`5m` urge surf, `2m` focus), and daily XP caps (`4` urge surfs, `8` focus blocks, `6` starter steps, `1` check-in, `3` comeback recoveries)
+- `STREAK_FREEZE`: `initialFreezes` (`1`), `maxFreezes` (`2`), `earnEveryStreakDays` (`7`)
+
+### Migrations, Seed & Tests
+```bash
+# Backfill new fields on existing User/Task docs and sync indexes (idempotent)
+npm run migrate:obstacles
+
+# Optional local demo seed (slayer-demo@stride.local / stride-demo-123)
+npm run seed:obstacles
+
+# Run all unit and HTTP integration tests
+npm test
+```
+
+### Extending & Follow-Up Ideas
+Schemas include `tier`, `skillNode`, `sharedWithBuddy`, `meta`, and `schemaVersion` fields so future phases can plug in cleanly without breaking migrations:
+1. **Buddy System**: Opt-in accountability check-ins between accepted `Friendship` pairs (keeping raw slip/mood logs private unless explicitly shared).
+2. **Boss Weeks**: Weekly `tier: "boss"` multi-user or personal mega-obstacles (e.g., "Weekend Scroll Boss" with 500 HP).
+3. **Skill Tree**: Unlockable perks via `skillNode` (e.g., extra streak freeze slot, custom breathing cadence, custom Pomodoro lengths).
+4. **Proactive Notifications**: Scheduled evening wind-down nudges via `notifyUser` when late-night slip patterns are detected.
+
+---
+
 ## 📄 License
 
 Add your license here (e.g. MIT).

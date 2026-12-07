@@ -26,6 +26,21 @@ const taskSchema = new mongoose.Schema(
       earned: { type: Number, default: 0 },
       awarded: { type: Boolean, default: false },
     },
+    starterStep: { type: String, default: "" },
+    microSteps: {
+      type: [
+        {
+          text: { type: String, required: true, trim: true },
+          done: { type: Boolean, default: false },
+        },
+      ],
+      default: [],
+    },
+    startedAt: { type: Date, default: null },
+    starterXpAwarded: { type: Boolean, default: false },
+    isComebackTask: { type: Boolean, default: false },
+    parentSlipId: { type: mongoose.Schema.Types.ObjectId, ref: "SlipLog", default: null },
+    obstacle: { type: mongoose.Schema.Types.ObjectId, ref: "Obstacle", default: null },
   },
   { timestamps: true }
 );

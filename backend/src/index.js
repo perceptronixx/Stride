@@ -8,6 +8,7 @@ import { authRouter } from "./routes/auth.js";
 import { friendsRouter } from "./routes/friends.js";
 import { gameRouter } from "./routes/game.js";
 import { messagesRouter } from "./routes/messages.js";
+import { obstaclesRouter } from "./routes/obstacles.js";
 import { tasksRouter } from "./routes/tasks.js";
 
 dotenv.config();
@@ -25,6 +26,7 @@ app.use("/api/tasks", tasksRouter);
 app.use("/api/messages", messagesRouter);
 app.use("/api/friends", friendsRouter);
 app.use("/api/game", gameRouter);
+app.use("/api/obstacles", obstaclesRouter);
 
 app.use((err, _req, res, _next) => {
   console.error(err);

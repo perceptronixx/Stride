@@ -3,9 +3,12 @@ import { api } from "../api.js";
 
 export default function Insights() {
   const [stats, setStats] = useState(null);
+  const [obstacleInsights, setObstacleInsights] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    api("/api/game/stats").then(setStats).catch(() => {});
+    api("/api/game/stats").then(setStats).catch((err) => setError(err.message || "Could not load insights."));
+    api("/api/obstacles/insights").then(setObstacleInsights).catch(() => {});
   }, []);
 
   const heat = useMemo(() => {
@@ -20,6 +23,7 @@ export default function Insights() {
     return days;
   }, [stats]);
 
+  if (error) return <section className="card"><div className="banner" role="alert">{error}</div></section>;
   if (!stats) return <section className="card muted">Reading your season…</section>;
 
   const maxP = Math.max(1, ...stats.priority.map((p) => p.count));
@@ -64,6 +68,39 @@ export default function Insights() {
           Higher priorities pay more XP. Carry-over still scores, but on-time clears earn a bonus.
         </p>
       </section>
+
+      {obstacleInsights && (
+        <section className="card" style={{ gridColumn: "1 / -1" }}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <h2 style={{ margin: 0 }}>Weekly Obstacle &amp; Screen-Time Patterns (Private)</h2>
+            <span className="pill">
+              Avg {obstacleInsights.summary.avgShortVideoHours}h short video · {obstacleInsights.summary.totalFocusMinutes}m focus
+            </span>
+          </div>
+          <div className="grid-2" style={{ marginTop: 14 }}>
+            <div className="bars">
+              {obstacleInsights.days.map((d) => {
+                const hrs = d.shortVideoHours ?? 0;
+                const width = Math.min(100, Math.round((hrs / 6) * 100));
+                return (
+                  <div key={d.date} className="bar-row" style={{ gridTemplateColumns: "88px 1fr 48px" }}>
+                    <span className="muted tiny">{d.date.slice(5)}</span>
+                    <div className="bar"><span style={{ width: `${width}%` }} /></div>
+                    <span className="muted tiny">{d.shortVideoHours == null ? "—" : `${hrs}h`}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <ul className="step-list">
+              {(obstacleInsights.patterns || []).map((pat, idx) => (
+                <li key={idx} className="ifthen-item">
+                  <span>{pat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

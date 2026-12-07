@@ -1,6 +1,9 @@
+import { OBSTACLE_BADGES, STREAK_FREEZE } from "../config/obstacleConfig.js";
+import { shiftIsoDate } from "./dates.js";
+
 export const PRIORITY_XP = { 1: 55, 2: 40, 3: 28, 4: 18, 5: 12 };
 
-export const BADGES = [
+export const CORE_BADGES = [
   { key: "first_clear", name: "First Clear", blurb: "Complete your first task", icon: "✦" },
   { key: "on_time_five", name: "On Tempo", blurb: "Finish 5 tasks with no carry-over", icon: "⏱" },
   { key: "streak_7", name: "Week Forge", blurb: "Keep a 7-day streak", icon: "🔥" },
@@ -12,6 +15,8 @@ export const BADGES = [
   { key: "socialite", name: "Party Up", blurb: "Add your first friend", icon: "🤝" },
   { key: "season_50", name: "Season Climber", blurb: "Earn 50 season XP", icon: "🏁" },
 ];
+
+export const BADGES = [...CORE_BADGES, ...OBSTACLE_BADGES];
 
 export function xpForCompletion(task, completedDate) {
   let xp = PRIORITY_XP[task.priority] || 20;
@@ -33,18 +38,49 @@ export function progressFromXp(totalXp) {
 }
 
 export function applyStreak(user, completedDate) {
-  if (user.lastActiveDate === completedDate) return;
+  if (user.lastActiveDate === completedDate) {
+    return { streakChanged: false, freezeUsed: false, freezeEarned: false };
+  }
+
+  let freezeUsed = false;
+  let freezeEarned = false;
+
   if (user.lastActiveDate) {
-    const d = new Date(`${user.lastActiveDate}T12:00:00`);
-    d.setDate(d.getDate() + 1);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    const next = `${y}-${m}-${day}`;
-    user.currentStreak = next === completedDate ? (user.currentStreak || 0) + 1 : 1;
+    const yesterday = shiftIsoDate(completedDate, -1);
+    const twoDaysAgo = shiftIsoDate(completedDate, -2);
+    if (user.lastActiveDate === yesterday) {
+      user.currentStreak = (user.currentStreak || 0) + 1;
+    } else if (user.lastActiveDate === twoDaysAgo && user.lastFreezeUsedDate === yesterday) {
+      user.currentStreak = (user.currentStreak || 0) + 1;
+    } else if (
+      user.lastActiveDate === twoDaysAgo &&
+      (user.streakFreezes ?? 0) > 0 &&
+      (user.currentStreak || 0) > 0
+    ) {
+      user.streakFreezes = Math.max(0, (user.streakFreezes ?? 0) - 1);
+      user.lastFreezeUsedDate = yesterday;
+      user.currentStreak = (user.currentStreak || 0) + 1;
+      freezeUsed = true;
+    } else {
+      user.currentStreak = 1;
+    }
   } else {
     user.currentStreak = 1;
   }
+
   user.lastActiveDate = completedDate;
   user.longestStreak = Math.max(user.longestStreak || 0, user.currentStreak);
+
+  if (
+    user.currentStreak > 0 &&
+    user.currentStreak % STREAK_FREEZE.earnEveryStreakDays === 0 &&
+    (user.lastFreezeEarnedStreak || 0) < user.currentStreak &&
+    (user.streakFreezes ?? 0) < STREAK_FREEZE.maxFreezes
+  ) {
+    user.streakFreezes = Math.min(STREAK_FREEZE.maxFreezes, (user.streakFreezes ?? 0) + 1);
+    user.lastFreezeEarnedStreak = user.currentStreak;
+    freezeEarned = true;
+  }
+
+  return { streakChanged: true, freezeUsed, freezeEarned };
 }

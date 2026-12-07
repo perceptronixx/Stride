@@ -32,8 +32,25 @@ async function runCarryovers() {
     }
 
     const yesterday = shiftIsoDate(today, -1);
+    const twoDaysAgo = shiftIsoDate(today, -2);
     if (user.lastActiveDate && user.lastActiveDate < yesterday) {
-      user.currentStreak = 0;
+      if (user.lastActiveDate === twoDaysAgo && user.lastFreezeUsedDate === yesterday) {
+        // Already protected by a streak freeze for yesterday
+      } else if (
+        user.lastActiveDate === twoDaysAgo &&
+        (user.streakFreezes ?? 0) > 0 &&
+        (user.currentStreak || 0) > 0
+      ) {
+        user.streakFreezes = Math.max(0, (user.streakFreezes ?? 0) - 1);
+        user.lastFreezeUsedDate = yesterday;
+        await notifyUser(user, {
+          title: "Streak Freeze kept your streak alive",
+          body: `Your ${user.currentStreak}-day streak was shielded for ${yesterday}. Complete one step today to keep building!`,
+          kind: "streak_freeze",
+        });
+      } else {
+        user.currentStreak = 0;
+      }
     }
     user.lastCarryoverDate = today;
     await user.save();

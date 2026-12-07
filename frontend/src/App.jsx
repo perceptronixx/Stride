@@ -9,6 +9,7 @@ import Friends from "./pages/Friends.jsx";
 import Insights from "./pages/Insights.jsx";
 import Messages from "./pages/Messages.jsx";
 import Settings from "./pages/Settings.jsx";
+import Slayer from "./pages/Slayer.jsx";
 import Today from "./pages/Today.jsx";
 import PublicLayout from "./components/public/PublicLayout.jsx";
 import Home from "./pages/public/Home.jsx";
@@ -19,6 +20,7 @@ import Demo from "./pages/public/Demo.jsx";
 
 const links = [
   { to: "/", label: "Today", end: true },
+  { to: "/slayer", label: "Slayer" },
   { to: "/calendar", label: "Calendar" },
   { to: "/archive", label: "Archive" },
   { to: "/arena", label: "Arena" },
@@ -124,12 +126,19 @@ export default function App() {
             <div className="xpbar"><span style={{ width: `${fill}%` }} /></div>
             <div className="muted tiny">{user.xpIntoLevel}/{user.xpForNext} to next form</div>
           </div>
-          <div className="stat"><span className="muted tiny">Streak</span><b>{user.currentStreak}d</b><span className="muted tiny">best {user.longestStreak}d</span></div>
+          <div className="stat">
+            <span className="muted tiny">Streak</span>
+            <b>{user.currentStreak}d</b>
+            <span className="muted tiny">
+              best {user.longestStreak}d · ❄ {user.streakFreezes ?? 1} freeze
+            </span>
+          </div>
           <div className="stat"><span className="muted tiny">Clears</span><b>{user.tasksCompleted}</b><span className="muted tiny">{user.onTimeCount} on time</span></div>
           <div className="stat"><span className="muted tiny">Badges</span><b>{user.badges?.length || 0}</b><span className="muted tiny">season climb</span></div>
         </section>
         <Routes>
           <Route path="/" element={<Today user={user} onReward={onReward} />} />
+          <Route path="/slayer" element={<Slayer onReward={onReward} />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/archive" element={<Archive onReward={onReward} />} />
           <Route path="/arena" element={<Arena />} />
