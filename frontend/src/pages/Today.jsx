@@ -60,23 +60,33 @@ export default function Today({ onReward }) {
   }
 
   async function toggle(task) {
-    const isCompleted = task.status === "done" || task.status === "completed";
-    if (isCompleted) {
-      const data = await api(`/api/tasks/${task._id}/reopen`, { method: "POST" });
-      onReward?.(data);
-      await load();
-    } else {
-      const data = await api(`/api/tasks/${task._id}/complete`, { method: "POST" });
-      await load();
-      // Open reflection modal to prompt user for reflection, but user can close without XP
-      setReflectingTask(data.task || { ...task, status: "done" });
+    setError("");
+    try {
+      const isCompleted = task.status === "done" || task.status === "completed";
+      if (isCompleted) {
+        const data = await api(`/api/tasks/${task._id}/reopen`, { method: "POST" });
+        onReward?.(data);
+        await load();
+      } else {
+        const data = await api(`/api/tasks/${task._id}/complete`, { method: "POST" });
+        await load();
+        // Open reflection modal to prompt user for reflection, but user can close without XP
+        setReflectingTask(data.task || { ...task, status: "done" });
+      }
+    } catch (err) {
+      setError(err.message || "Could not update task.");
     }
   }
 
   async function remove(task) {
-    const data = await api(`/api/tasks/${task._id}`, { method: "DELETE" });
-    onReward?.(data);
-    await load();
+    setError("");
+    try {
+      const data = await api(`/api/tasks/${task._id}`, { method: "DELETE" });
+      onReward?.(data);
+      await load();
+    } catch (err) {
+      setError(err.message || "Could not delete task.");
+    }
   }
 
   return (

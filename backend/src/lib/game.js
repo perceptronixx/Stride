@@ -25,6 +25,15 @@ export function xpForCompletion(task, completedDate) {
   return xp;
 }
 
+export function levelTitle(level) {
+  const lv = Number(level) || 1;
+  if (lv >= 12) return "Apex Strider";
+  if (lv >= 8) return "Season Vanguard";
+  if (lv >= 5) return "Momentum Keeper";
+  if (lv >= 3) return "Pathfinder";
+  return "Spark";
+}
+
 export function progressFromXp(totalXp) {
   let level = 1;
   let remaining = Math.max(0, totalXp);

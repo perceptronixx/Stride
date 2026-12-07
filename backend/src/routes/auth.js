@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { Router } from "express";
+import { isValidTimeZone } from "../lib/dates.js";
 import { requireAuth, signToken } from "../middleware/auth.js";
 import { User } from "../models/User.js";
 
@@ -31,6 +32,9 @@ authRouter.get("/me", requireAuth, (req, res) => {
 });
 
 authRouter.patch("/me", requireAuth, async (req, res) => {
+  if (req.body?.timezone !== undefined && !isValidTimeZone(String(req.body.timezone).trim())) {
+    return res.status(400).json({ error: "Invalid IANA timezone (e.g. Asia/Kolkata or America/New_York)" });
+  }
   const allowed = [
     "name",
     "phone",
@@ -41,7 +45,9 @@ authRouter.patch("/me", requireAuth, async (req, res) => {
     "reminderMinutesBefore",
   ];
   for (const key of allowed) {
-    if (req.body[key] !== undefined) req.user[key] = req.body[key];
+    if (req.body[key] !== undefined) {
+      req.user[key] = key === "timezone" ? String(req.body[key]).trim() : req.body[key];
+    }
   }
   await req.user.save();
   res.json({ user: req.user.toPublic() });

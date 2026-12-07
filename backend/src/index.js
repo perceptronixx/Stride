@@ -4,6 +4,7 @@ import express from "express";
 import { connectDb } from "./db.js";
 import { startJobs } from "./jobs/scheduler.js";
 import { ensureCurrentSeason } from "./lib/progress.js";
+import { accountRouter } from "./routes/account.js";
 import { authRouter } from "./routes/auth.js";
 import { friendsRouter } from "./routes/friends.js";
 import { gameRouter } from "./routes/game.js";
@@ -27,6 +28,7 @@ app.use("/api/messages", messagesRouter);
 app.use("/api/friends", friendsRouter);
 app.use("/api/game", gameRouter);
 app.use("/api/obstacles", obstaclesRouter);
+app.use("/api/account", accountRouter);
 
 app.use((err, _req, res, _next) => {
   console.error(err);

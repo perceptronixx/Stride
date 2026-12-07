@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { progressFromXp } from "../lib/game.js";
+import { levelTitle, progressFromXp } from "../lib/game.js";
 
 const badgeSchema = new mongoose.Schema(
   {
@@ -12,6 +12,15 @@ const badgeSchema = new mongoose.Schema(
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
+    username: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      sparse: true,
+      unique: true,
+      maxlength: 32,
+    },
+    avatar: { type: String, default: "" },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     phone: { type: String, default: "" },
@@ -50,6 +59,8 @@ userSchema.methods.toPublic = function toPublic() {
   return {
     _id: this._id,
     name: this.name,
+    username: this.username || "",
+    avatar: this.avatar || "",
     email: this.email,
     phone: this.phone,
     timezone: this.timezone,
@@ -59,8 +70,10 @@ userSchema.methods.toPublic = function toPublic() {
     reminderMinutesBefore: this.reminderMinutesBefore,
     totalXp: progress.totalXp,
     level: progress.level,
+    levelTitle: levelTitle(progress.level),
     xpIntoLevel: progress.xpIntoLevel,
     xpForNext: progress.xpForNext,
+    createdAt: this.createdAt || null,
     tasksCompleted: this.tasksCompleted || 0,
     onTimeCount: this.onTimeCount || 0,
     currentStreak: this.currentStreak || 0,

@@ -1,6 +1,20 @@
+export function isValidTimeZone(timeZone) {
+  if (!timeZone || typeof timeZone !== "string") return false;
+  try {
+    Intl.DateTimeFormat("en-CA", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function safeTimeZone(timeZone) {
+  return isValidTimeZone(timeZone) ? timeZone : "Asia/Kolkata";
+}
+
 export function dateInTimezone(timeZone, date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
+    timeZone: safeTimeZone(timeZone),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -9,7 +23,7 @@ export function dateInTimezone(timeZone, date = new Date()) {
 
 export function timeInTimezone(timeZone, date = new Date()) {
   return new Intl.DateTimeFormat("en-GB", {
-    timeZone,
+    timeZone: safeTimeZone(timeZone),
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,

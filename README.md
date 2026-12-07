@@ -261,6 +261,30 @@ Schemas include `tier`, `skillNode`, `sharedWithBuddy`, `meta`, and `schemaVersi
 
 ---
 
+## 👤 Account Page (`/account` & `/api/account`)
+
+The **Account** page consolidates identity, all-time stats, 12-week heatmap, XP breakdown (`7D` / `30D` / `All`), badge progress, Arena & Friends summary, records/milestones, and self-service actions (edit profile/avatar, change password, JSON/CSV export, delete account).
+
+### API Endpoints
+- `GET /api/account/summary` — Single aggregated endpoint reusing [`progressFromXp`](backend/src/lib/game.js), [`BADGES`](backend/src/lib/game.js), and [`dateInTimezone`](backend/src/lib/dates.js) for a single source of truth.
+- `PATCH /api/account/profile` — Update display `name`, `username`, and base64 `avatar` (`<= 200 KB`).
+- `POST /api/account/password` — Verify current password and update `passwordHash`.
+- `GET /api/account/export?format=json|csv` — Download personal data export.
+- `DELETE /api/account` — Requires typed `"DELETE"` confirmation + password check; cascades owned records.
+
+### Adding New Account Stats Later
+1. Add any new incremental counter to [`User.js`](backend/src/models/User.js) (or query indexed fields via `Promise.all` inside [`getAccountSummaryForUser`](backend/src/services/accountService.js)).
+2. Compute and return the new field inside the pure [`computeAccountStats`](backend/src/services/accountService.js) helper (keeping zero-data fallbacks so nothing produces `NaN`).
+3. Render it in [`Account.jsx`](frontend/src/pages/Account.jsx) using [`StatCard`](frontend/src/components/account/StatCard.jsx) and cover it in [`accountService.test.js`](backend/src/services/accountService.test.js).
+
+### Follow-Up Ideas
+- **Shareable Profile Card**: Opt-in public/friend snapshot card with badges, rank title, and 12-week heatmap (excluding private check-in/slip data).
+- **Yearly Recap**: End-of-year "Stride Wrapped" summary of top months, favorite quest tags, and total XP climbed.
+- **Level Titles & Custom Flairs**: Unlockable title cosmetics as players advance past *Apex Strider*.
+- **Personal Goals**: Weekly XP or on-time rate targets tracked right inside the Account stats grid.
+
+---
+
 ## 📄 License
 
 Add your license here (e.g. MIT).
