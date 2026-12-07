@@ -1,6 +1,6 @@
 # Stride
 
-**Turn your plans into real progress.**
+**Complete and compete.**
 
 Stride is a gamified productivity and learning platform. Instead of just checking tasks off a list, users plan their work, complete it, reflect on what they learned and accomplished, and earn XP for genuine progress — building streaks, leveling up, and competing on leaderboards along the way.
 
